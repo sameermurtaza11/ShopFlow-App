@@ -1,0 +1,6 @@
+{
+  "name": "ShopFlow",
+  "description": "Offline-first shop inventory, POS billing, digital Khata ledger, and cashbook manager for Pakistani retailers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

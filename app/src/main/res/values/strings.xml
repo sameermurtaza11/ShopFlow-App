@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ShopFlow</string>
+    <string name="channel_alerts_name">Shop Alerts</string>
+    <string name="channel_alerts_desc">Low stock, out-of-stock, expiry, and payment reminder notifications</string>
+</resources>
