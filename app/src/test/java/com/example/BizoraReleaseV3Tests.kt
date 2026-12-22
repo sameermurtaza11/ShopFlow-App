@@ -54,7 +54,7 @@ class BizoraReleaseV3Tests {
 
     @Test
     fun `fresh install creates Cash Drawer ONLY and supports dynamic account management`() = runBlocking {
-        BizoraShopOps.createFreshShop(db, "Bizora Mart", "Hamza", "0300-1234567", "Lahore").getOrThrow()
+        BizoraShopOps.createFreshShop(db, "ShopConsole Mart", "Hamza", "0300-1234567", "Lahore").getOrThrow()
 
         val initialAccounts = db.accountDao().getAllAccounts()
         assertEquals(1, initialAccounts.size)
@@ -315,7 +315,7 @@ class BizoraReleaseV3Tests {
         val custId = repo.addCustomer("Amina", "0303-5555555", "", 1_000_00L, "").getOrThrow()
         repo.addFinancialAccount("Meezan Bank", "BANK", 25_000_00L).getOrThrow()
 
-        val (encJson, meta) = backupManager.createBackupJson(password = "Bizora@2026")
+        val (encJson, meta) = backupManager.createBackupJson(password = "ShopConsole@2026")
         assertTrue(meta.isEncrypted)
 
         val validation = backupManager.validateBackupJson(encJson)
@@ -333,7 +333,7 @@ class BizoraReleaseV3Tests {
             .build()
         try {
             val targetBackupMgr = BackupManager(context) { targetDb }
-            val count = targetBackupMgr.restoreBackupJson(encJson, password = "Bizora@2026").getOrThrow()
+            val count = targetBackupMgr.restoreBackupJson(encJson, password = "ShopConsole@2026").getOrThrow()
             assertTrue(count >= 4)
             assertEquals("Encrypted Shop", targetDb.businessDao().getBusiness()!!.shopName)
             assertEquals("SHM-1", targetDb.inventoryDao().getAnyProductBySku("SHM-1")?.sku)

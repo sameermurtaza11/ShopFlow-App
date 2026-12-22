@@ -144,7 +144,7 @@ class MainActivity : FragmentActivity() {
                         )
                     } else {
                         val isDemo = currentPrefs.isDemoMode
-                        val vmKey = if (isDemo) "bizora_demo_vm" else "bizora_prod_vm"
+                        val vmKey = if (isDemo) "shopconsole_demo_vm" else "shopconsole_prod_vm"
                         val activeRepo = if (isDemo) app.demoRepository else app.prodRepository
 
                         key(vmKey) {

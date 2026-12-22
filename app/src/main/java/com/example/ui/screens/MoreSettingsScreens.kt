@@ -598,7 +598,7 @@ private fun SettingsLinkRow(label: String, icon: ImageVector, onClick: () -> Uni
  * Single authoritative Settings screen with 7 clearly structured sections:
  * 1. Business Profile
  * 2. Application Preferences (Language, Dark Mode, Date Format)
- * 3. Security (Android system phone security lock — NO custom Bizora PIN)
+ * 3. Security (Android system phone security lock — NO custom ShopConsole PIN)
  * 4. Financial Accounts
  * 5. Notifications & Reminders
  * 6. Data Management & Backup
@@ -830,7 +830,7 @@ fun SettingsScreen(
                 }
             }
 
-            // 3. Security — Android System Phone Security ONLY (No custom Bizora PIN)
+            // 3. Security — Android System Phone Security ONLY (No custom ShopConsole PIN)
             item {
                 Surface(
                     shape = MaterialTheme.shapes.large,

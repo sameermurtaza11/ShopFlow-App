@@ -15,7 +15,7 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Authenticated AES-256-GCM encryption for Bizora backups.
+ * Authenticated AES-256-GCM encryption for ShopConsole backups.
  * Supports:
  * 1) Password-based portable encryption (PBKDF2-HMAC-SHA256, 120,000 iterations)
  *    so encrypted backups can be restored on ANY device using the user's password.

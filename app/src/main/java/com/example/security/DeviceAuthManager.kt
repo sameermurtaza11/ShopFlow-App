@@ -75,7 +75,7 @@ interface DeviceAuthProvider {
  *   with an explicit fallback action to KeyguardManager.createConfirmDeviceCredentialIntent(),
  *   avoiding unsupported pre-API-30 authenticator combinations.
  *
- * No custom Bizora PIN is ever used or stored.
+ * No custom ShopConsole PIN is ever used or stored.
  */
 object DeviceAuthManager : DeviceAuthProvider {
 

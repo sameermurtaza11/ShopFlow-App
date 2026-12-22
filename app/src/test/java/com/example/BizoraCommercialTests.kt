@@ -143,9 +143,9 @@ class BizoraCommercialTests {
 
     @Test
     fun `BackupChecksum produces deterministic SHA-256 hex for backup integrity`() {
-        val h1 = BackupChecksum.sha256Hex("bizora-backup-payload")
-        val h2 = BackupChecksum.sha256Hex("bizora-backup-payload")
-        val h3 = BackupChecksum.sha256Hex("bizora-backup-payload-tampered")
+        val h1 = BackupChecksum.sha256Hex("shopconsole-backup-payload")
+        val h2 = BackupChecksum.sha256Hex("shopconsole-backup-payload")
+        val h3 = BackupChecksum.sha256Hex("shopconsole-backup-payload-tampered")
         assertEquals(64, h1.length)
         assertEquals(h1, h2)
         assertNotEquals(h1, h3)
@@ -186,7 +186,7 @@ class BizoraCommercialTests {
 
     @Test
     fun `thermal receipt formatter respects 58mm and 80mm widths`() {
-        val biz = BusinessEntity(shopName = "Bizora Test Mart", invoiceFooter = "JazakAllah!", receiptWidthMm = 58)
+        val biz = BusinessEntity(shopName = "ShopConsole Test Mart", invoiceFooter = "JazakAllah!", receiptWidthMm = 58)
         val sale = SaleEntity(
             invoiceNumber = "INV-1001", customerNameSnapshot = "Ahmed", subtotalPaisa = 500_00L,
             totalPaisa = 500_00L, paidPaisa = 500_00L, balanceDuePaisa = 0L, totalCogsPaisa = 400_00L,
@@ -206,7 +206,7 @@ class BizoraCommercialTests {
     }
 
     @Test
-    fun `legacy ShopFlow v1 JSON backup validates and restores cleanly in Bizora`() = runBlocking {
+    fun `legacy ShopFlow v1 JSON backup validates and restores cleanly in ShopConsole`() = runBlocking {
         val payload = JSONObject().apply {
             put("business", JSONObject().apply {
                 put("shopName", "Legacy Shop")
