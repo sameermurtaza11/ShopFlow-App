@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 140" width="560" height="140">
+  <rect width="560" height="140" rx="18" fill="#102A25"/>
+  <rect x="18" y="18" width="104" height="104" rx="22" fill="#1B8065"/>
+  <path d="M48 40 H73 C86 40 93 46 93 56 C93 62 89 67 83 69 C90 72 95 78 95 86 C95 97 86 104 73 104 H48 Z M61 51 V65 H71 C77 65 80 62 80 58 C80 54 77 51 71 51 Z M61 76 V92 H72 C78 92 81 89 81 84 C81 79 78 76 72 76 Z" fill="#FFFFFF"/>
+  <text x="148" y="76" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="4" fill="#FFFFFF">BIZORA</text>
+  <text x="150" y="104" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#B6CFC4">Your business. Under control.</text>
+</svg>

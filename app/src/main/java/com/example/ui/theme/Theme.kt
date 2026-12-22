@@ -31,26 +31,26 @@ val LocalFinancialColors = staticCompositionLocalOf {
         profitBg = ProfitGreenBg,
         loss = LossRed,
         lossBg = LossRedBg,
-        warning = UdhaarAmber,
-        warningBg = UdhaarAmberBg,
+        warning = WarningAmber,
+        warningBg = WarningAmberBg,
         neutral = NeutralSlate,
         neutralBg = NeutralSlateBg
     )
 }
 
 private val LightColors = lightColorScheme(
-    primary = EmeraldPrimary,
+    primary = PrimaryEmerald,
     onPrimary = Color.White,
     primaryContainer = EmeraldContainer,
     onPrimaryContainer = OnEmeraldContainer,
-    secondary = TealSecondary,
+    secondary = DeepForest,
     onSecondary = Color.White,
-    secondaryContainer = TealContainer,
-    onSecondaryContainer = OnTealContainer,
-    tertiary = AmberAccent,
+    secondaryContainer = SlateTealContainer,
+    onSecondaryContainer = OnSlateTealContainer,
+    tertiary = WarningAmber,
     onTertiary = Color.White,
-    tertiaryContainer = AmberContainer,
-    onTertiaryContainer = OnAmberContainer,
+    tertiaryContainer = WarningAmberBg,
+    onTertiaryContainer = Color(0xFF6B4100),
     background = CanvasLight,
     onBackground = InkPrimaryLight,
     surface = SurfaceLight,
@@ -66,18 +66,18 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = EmeraldPrimaryDark,
-    onPrimary = Color(0xFF042619),
+    primary = PrimaryEmeraldDark,
+    onPrimary = Color(0xFF04261B),
     primaryContainer = EmeraldContainerDark,
-    onPrimaryContainer = EmeraldPrimaryDark,
-    secondary = Color(0xFF7DD3E8),
-    onSecondary = Color(0xFF052730),
-    secondaryContainer = Color(0xFF153B45),
-    onSecondaryContainer = Color(0xFFD0F0F7),
-    tertiary = UdhaarAmberDark,
-    onTertiary = Color(0xFF3A2000),
-    tertiaryContainer = UdhaarAmberBgDark,
-    onTertiaryContainer = UdhaarAmberDark,
+    onPrimaryContainer = PrimaryEmeraldDark,
+    secondary = Color(0xFF88D4C0),
+    onSecondary = Color(0xFF07231C),
+    secondaryContainer = Color(0xFF153630),
+    onSecondaryContainer = Color(0xFFD2F0E8),
+    tertiary = WarningAmberDark,
+    onTertiary = Color(0xFF3A2200),
+    tertiaryContainer = WarningAmberBgDark,
+    onTertiaryContainer = WarningAmberDark,
     background = CanvasDark,
     onBackground = InkPrimaryDark,
     surface = SurfaceDark,
@@ -87,7 +87,7 @@ private val DarkColors = darkColorScheme(
     outline = OutlineDark,
     outlineVariant = SurfaceVariantDark,
     error = LossRedDark,
-    onError = Color(0xFF3A0000),
+    onError = Color(0xFF3A0005),
     errorContainer = LossRedBgDark,
     onErrorContainer = LossRedDark
 )
@@ -101,7 +101,7 @@ val ShopFlowShapes = Shapes(
 )
 
 @Composable
-fun ShopFlowTheme(
+fun BizoraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     isRtl: Boolean = false,
     content: @Composable () -> Unit
@@ -113,8 +113,8 @@ fun ShopFlowTheme(
             profitBg = ProfitGreenBgDark,
             loss = LossRedDark,
             lossBg = LossRedBgDark,
-            warning = UdhaarAmberDark,
-            warningBg = UdhaarAmberBgDark,
+            warning = WarningAmberDark,
+            warningBg = WarningAmberBgDark,
             neutral = InkSecondaryDark,
             neutralBg = SurfaceVariantDark
         )
@@ -124,8 +124,8 @@ fun ShopFlowTheme(
             profitBg = ProfitGreenBg,
             loss = LossRed,
             lossBg = LossRedBg,
-            warning = UdhaarAmber,
-            warningBg = UdhaarAmberBg,
+            warning = WarningAmber,
+            warningBg = WarningAmberBg,
             neutral = NeutralSlate,
             neutralBg = NeutralSlateBg
         )

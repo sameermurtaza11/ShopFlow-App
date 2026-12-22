@@ -43,13 +43,13 @@ fun DashboardScreen(
     vm: ShopFlowViewModel,
     onNewSale: () -> Unit,
     onAddPurchase: () -> Unit,
-    onAddProduct: () -> Unit,
     onAddExpense: () -> Unit,
     onOpenKhata: () -> Unit,
     onOpenInventory: () -> Unit,
     onOpenCashbook: () -> Unit,
     onOpenAlerts: () -> Unit,
     onOpenInvoice: (Long) -> Unit,
+    onOpenPriceCheck: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val s = LocalAppStrings.current
@@ -58,9 +58,11 @@ fun DashboardScreen(
     val metrics by vm.dashboardMetrics.collectAsState()
     val activeFilter by vm.dateFilter.collectAsState()
     val sales by vm.sales.collectAsState()
+    val customers by vm.customers.collectAsState()
     val expenses by vm.expenses.collectAsState()
     val notifications by vm.notifications.collectAsState()
     val unreadCount = remember(notifications) { notifications.count { !it.isRead } }
+    val showGetStarted = metrics.totalProducts == 0 || sales.isEmpty()
 
     var showCustomDateDialog by remember { mutableStateOf(false) }
 
@@ -81,32 +83,32 @@ fun DashboardScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = business.shopName,
+                            text = business.shopName.ifBlank { "ShopConsole" },
                             style = MaterialTheme.typography.headlineSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (vm.isDemoMode) {
+                            StatusPill("DEMO", fin.warning, fin.warningBg)
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = fin.profit, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Rounded.Storefront, contentDescription = null, tint = fin.profit, modifier = Modifier.size(14.dp))
                         Text(
-                            text = "${s.offlineReady} · ${business.currency}",
+                            text = "${if (business.ownerName.isNotBlank()) "${business.ownerName} · " else ""}${business.currency}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { vm.toggleLanguage() },
-                        modifier = Modifier.testTag("lang_toggle_button")
-                    ) {
-                        StatusPill(
-                            label = if (s.isUrdu) "EN" else "اردو",
-                            textColor = MaterialTheme.colorScheme.primary,
-                            backgroundColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LanguageDropdownButton(
+                        currentCode = s.languageCode,
+                        onSelect = { vm.setLanguage(it) },
+                        testTag = "lang_toggle_button"
+                    )
                     IconButton(
                         onClick = onOpenAlerts,
                         modifier = Modifier.testTag("alerts_bell_button")
@@ -141,7 +143,14 @@ fun DashboardScreen(
                             if (f == DateFilter.CUSTOM) showCustomDateDialog = true
                             else vm.setDateFilter(f)
                         },
-                        label = { Text(if (s.isUrdu) f.labelUr else f.labelEn) },
+                        label = {
+                            val txt = when (s.languageCode) {
+                                "ur" -> f.labelUr
+                                "ro_ur" -> f.labelRoUr
+                                else -> f.labelEn
+                            }
+                            Text(txt, maxLines = 1)
+                        },
                         modifier = Modifier.testTag("filter_${f.name.lowercase()}")
                     )
                 }
@@ -225,7 +234,7 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         HeroSubStat(label = s.salesLabel, value = MoneyUtils.formatCompactPkr(metrics.salesPaisa), sub = "${metrics.saleCount} bills")
-                        HeroSubStat(label = s.grossProfitEst, value = MoneyUtils.formatCompactPkr(metrics.grossProfitPaisa), sub = "COGS basis")
+                        HeroSubStat(label = s.grossProfitEst, value = MoneyUtils.formatCompactPkr(metrics.grossProfitPaisa), sub = "Before exp.")
                         HeroSubStat(label = s.netProfitEst, value = MoneyUtils.formatCompactPkr(metrics.netProfitEstimatePaisa), sub = "After exp.")
                     }
                 }
@@ -242,8 +251,57 @@ fun DashboardScreen(
                 ) {
                     QuickActionTile(s.newSale, Icons.Rounded.PointOfSale, fin.profit, fin.profitBg, "qa_new_sale", onNewSale, Modifier.weight(1f))
                     QuickActionTile(s.addPurchase, Icons.Rounded.ShoppingBag, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.secondaryContainer, "qa_add_purchase", onAddPurchase, Modifier.weight(1f))
-                    QuickActionTile(s.addProduct, Icons.Rounded.AddBox, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, "qa_add_product", onAddProduct, Modifier.weight(1f))
                     QuickActionTile(s.addExpense, Icons.Rounded.Receipt, fin.loss, fin.lossBg, "qa_add_expense", onAddExpense, Modifier.weight(1f))
+                    QuickActionTile(s.priceCheck, Icons.Rounded.QrCodeScanner, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer, "qa_price_check", onOpenPriceCheck, Modifier.weight(1f))
+                }
+            }
+        }
+
+        // First-Run Setup Checklist (guides new users straight to core workflows)
+        if (showGetStarted) {
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth().testTag("dashboard_get_started_card")
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = s.getStartedTitle,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            InfoIconButton(
+                                title = s.getStartedTitle,
+                                message = s.getStartedSub
+                            )
+                        }
+                        GetStartedStepRow(
+                            label = s.stepAddFirstProduct,
+                            completed = metrics.totalProducts > 0,
+                            onClick = onAddPurchase,
+                            testTag = "get_started_add_product"
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        GetStartedStepRow(
+                            label = s.stepAddFirstCustomer,
+                            completed = customers.isNotEmpty(),
+                            onClick = onOpenKhata,
+                            testTag = "get_started_add_customer"
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        GetStartedStepRow(
+                            label = s.stepMakeFirstSale,
+                            completed = sales.isNotEmpty(),
+                            onClick = onNewSale,
+                            testTag = "get_started_first_sale"
+                        )
+                    }
                 }
             }
         }
@@ -258,7 +316,7 @@ fun DashboardScreen(
                         icon = Icons.Rounded.SouthWest,
                         tint = fin.warning,
                         tintBg = fin.warningBg,
-                        subtitle = "Khata",
+                        subtitle = s.navKhata,
                         onClick = onOpenKhata,
                         modifier = Modifier.weight(1f)
                     )
@@ -268,7 +326,7 @@ fun DashboardScreen(
                         icon = Icons.Rounded.NorthEast,
                         tint = fin.loss,
                         tintBg = fin.lossBg,
-                        subtitle = "Suppliers",
+                        subtitle = s.suppliers,
                         onClick = onOpenKhata,
                         modifier = Modifier.weight(1f)
                     )
@@ -483,5 +541,49 @@ private fun HealthPill(label: String, count: String, fg: Color, bg: Color, modif
             Text(count, style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMono, fontWeight = FontWeight.Bold), color = fg)
             Text(label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+@Composable
+private fun GetStartedStepRow(
+    label: String,
+    completed: Boolean,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    val fin = LocalFinancialColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = if (completed) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (completed) fin.profit else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (completed) FontWeight.Normal else FontWeight.SemiBold
+            ),
+            color = if (completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }

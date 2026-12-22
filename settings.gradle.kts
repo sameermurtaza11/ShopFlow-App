@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "ShopFlow"
+rootProject.name = "ShopConsole"
 
 include(":app")

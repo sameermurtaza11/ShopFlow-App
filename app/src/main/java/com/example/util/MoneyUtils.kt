@@ -12,8 +12,10 @@ import java.util.Locale
  */
 object MoneyUtils {
     private const val PAISA_PER_RUPEE = 100L
-    private val wholeFormat = DecimalFormat("#,##0", DecimalFormatSymbols(Locale.US))
-    private val decimalFormat = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
+    private val wholeSymbols = DecimalFormatSymbols(Locale.US)
+
+    private val wholeFormat = ThreadLocal.withInitial { DecimalFormat("#,##0", wholeSymbols) }
+    private val decimalFormat = ThreadLocal.withInitial { DecimalFormat("#,##0.00", wholeSymbols) }
 
     fun formatPkr(paisa: Long, includeSymbol: Boolean = true): String {
         val negative = paisa < 0L
@@ -21,9 +23,9 @@ object MoneyUtils {
         val rupees = absPaisa / PAISA_PER_RUPEE
         val remainder = absPaisa % PAISA_PER_RUPEE
         val formatted = if (remainder == 0L) {
-            wholeFormat.format(rupees)
+            wholeFormat.get()!!.format(rupees)
         } else {
-            decimalFormat.format(BigDecimal.valueOf(absPaisa, 2))
+            decimalFormat.get()!!.format(BigDecimal.valueOf(absPaisa, 2))
         }
         val sign = if (negative) "-" else ""
         return if (includeSymbol) "${sign}Rs. $formatted" else "$sign$formatted"
@@ -70,15 +72,49 @@ object MoneyUtils {
         oldAvgCostPaisa: Long,
         addedQty: Long,
         newUnitCostPaisa: Long
+    ): Long = calculateWeightedAvgCostMilli(
+        oldStockMilli = oldStock * QtyUtils.SCALE,
+        oldAvgCostPaisa = oldAvgCostPaisa,
+        addedQtyMilli = addedQty * QtyUtils.SCALE,
+        newUnitCostPaisa = newUnitCostPaisa
+    )
+
+    /**
+     * Exact Weighted Average Cost using fixed-point milli-units (1 unit = 1000 milli-units).
+     * Never uses Float or Double.
+     */
+    fun calculateWeightedAvgCostMilli(
+        oldStockMilli: Long,
+        oldAvgCostPaisa: Long,
+        addedQtyMilli: Long,
+        newUnitCostPaisa: Long
     ): Long {
-        if (addedQty <= 0L) return oldAvgCostPaisa
-        val effectiveOldStock = oldStock.coerceAtLeast(0L)
-        val totalQty = effectiveOldStock + addedQty
-        if (totalQty <= 0L) return newUnitCostPaisa
+        if (addedQtyMilli <= 0L) return oldAvgCostPaisa
+        val effectiveOldStock = oldStockMilli.coerceAtLeast(0L)
+        val totalQtyMilli = effectiveOldStock + addedQtyMilli
+        if (totalQtyMilli <= 0L) return newUnitCostPaisa
         val oldVal = BigDecimal.valueOf(effectiveOldStock).multiply(BigDecimal.valueOf(oldAvgCostPaisa))
-        val newVal = BigDecimal.valueOf(addedQty).multiply(BigDecimal.valueOf(newUnitCostPaisa))
+        val newVal = BigDecimal.valueOf(addedQtyMilli).multiply(BigDecimal.valueOf(newUnitCostPaisa))
         return oldVal.add(newVal)
-            .divide(BigDecimal.valueOf(totalQty), 0, RoundingMode.HALF_UP)
+            .divide(BigDecimal.valueOf(totalQtyMilli), 0, RoundingMode.HALF_UP)
+            .longValueExact()
+    }
+
+    /** Multiplies a per-unit price (paisa) by a milli-unit quantity (1.000 = 1000L), rounded HALF_UP. */
+    fun multiplyPriceByQtyMilli(unitPricePaisa: Long, qtyMilli: Long): Long {
+        if (qtyMilli == 0L || unitPricePaisa == 0L) return 0L
+        return BigDecimal.valueOf(unitPricePaisa)
+            .multiply(BigDecimal.valueOf(qtyMilli))
+            .divide(BigDecimal.valueOf(QtyUtils.SCALE), 0, RoundingMode.HALF_UP)
+            .longValueExact()
+    }
+
+    /** Divides total paisa by milli-unit quantity to get effective unit price per 1 full unit. */
+    fun dividePaisaByQtyMilli(totalPaisa: Long, qtyMilli: Long): Long {
+        if (qtyMilli <= 0L) return 0L
+        return BigDecimal.valueOf(totalPaisa)
+            .multiply(BigDecimal.valueOf(QtyUtils.SCALE))
+            .divide(BigDecimal.valueOf(qtyMilli), 0, RoundingMode.HALF_UP)
             .longValueExact()
     }
 
@@ -88,5 +124,56 @@ object MoneyUtils {
             .multiply(BigDecimal.valueOf(bps.toLong()))
             .divide(BigDecimal.valueOf(10_000L), 0, RoundingMode.HALF_UP)
             .longValueExact()
+    }
+
+    /**
+     * Deterministic largest-remainder proportional allocation.
+     * Guarantees sum(result) == totalAmountPaisa with zero lost or invented paisa.
+     */
+    fun allocateProportionally(totalAmountPaisa: Long, weights: List<Long>): List<Long> {
+        if (weights.isEmpty()) return emptyList()
+        if (totalAmountPaisa == 0L) return List(weights.size) { 0L }
+        val sanitized = weights.map { it.coerceAtLeast(0L) }
+        val totalWeight = sanitized.sum()
+        if (totalWeight <= 0L) {
+            // Equal split fallback if all weights are zero
+            val base = totalAmountPaisa / weights.size
+            val rem = (totalAmountPaisa % weights.size).toInt()
+            return List(weights.size) { idx -> base + if (idx < kotlin.math.abs(rem)) (if (rem > 0) 1L else -1L) else 0L }
+        }
+        val totalBd = BigDecimal.valueOf(totalAmountPaisa)
+        val weightSumBd = BigDecimal.valueOf(totalWeight)
+        val quotients = LongArray(weights.size)
+        val remainders = ArrayList<Pair<Int, BigDecimal>>(weights.size)
+        var allocated = 0L
+
+        for (i in sanitized.indices) {
+            val w = sanitized[i]
+            if (w == 0L) {
+                quotients[i] = 0L
+                remainders.add(i to BigDecimal.ZERO)
+            } else {
+                val exact = totalBd.multiply(BigDecimal.valueOf(w))
+                val q = exact.divideToIntegralValue(weightSumBd).longValueExact()
+                val r = exact.remainder(weightSumBd).abs()
+                quotients[i] = q
+                allocated += q
+                remainders.add(i to r)
+            }
+        }
+
+        var left = totalAmountPaisa - allocated
+        val step = if (left >= 0L) 1L else -1L
+        val sortedIdx = remainders.sortedWith(compareByDescending<Pair<Int, BigDecimal>> { it.second }.thenBy { it.first })
+        var cursor = 0
+        while (left != 0L && sortedIdx.isNotEmpty()) {
+            val idx = sortedIdx[cursor % sortedIdx.size].first
+            if (sanitized[idx] > 0L) {
+                quotients[idx] += step
+                left -= step
+            }
+            cursor++
+        }
+        return quotients.toList()
     }
 }

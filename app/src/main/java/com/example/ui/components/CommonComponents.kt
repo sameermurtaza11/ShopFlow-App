@@ -8,9 +8,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,9 +22,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.LocalFinancialColors
 import com.example.util.MoneyUtils
@@ -33,6 +39,7 @@ fun ShopFlowTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    val s = LocalAppStrings.current
     TopAppBar(
         title = {
             Column {
@@ -59,7 +66,7 @@ fun ShopFlowTopBar(
                     onClick = onBack,
                     modifier = Modifier.testTag("topbar_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = s.back)
                 }
             }
         },
@@ -69,6 +76,50 @@ fun ShopFlowTopBar(
             scrolledContainerColor = MaterialTheme.colorScheme.surface
         )
     )
+}
+
+/**
+ * Responsive action tile/button preventing single-letter vertical wrapping on 320dp phones
+ * and large font scales (e.g. Cashbook Deposit / Withdraw / Transfer).
+ */
+@Composable
+fun ResponsiveActionButton(
+    label: String,
+    icon: ImageVector,
+    tint: Color,
+    tintBg: Color,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+        shape = RoundedCornerShape(14.dp),
+        color = tintBg,
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.25f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = tint,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
 }
 
 @Composable
@@ -88,6 +139,7 @@ fun StatusPill(
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
             color = textColor,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
         )
     }
@@ -174,13 +226,14 @@ fun MetricCard(
                         fontWeight = FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             } else {
                 MoneyText(
                     paisa = valuePaisa,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16
+                    fontSize = 15
                 )
             }
         }
@@ -202,11 +255,14 @@ fun SectionHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
         )
         if (actionLabel != null && onAction != null) {
             TextButton(onClick = onAction) {
-                Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+                Text(actionLabel, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
     }
@@ -238,11 +294,12 @@ fun EmptyStateView(
         ) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(4.dp))
@@ -273,7 +330,7 @@ fun QuickActionTile(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -290,7 +347,8 @@ fun QuickActionTile(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -303,12 +361,13 @@ fun BalanceBadge(
     isCustomer: Boolean
 ) {
     val fin = LocalFinancialColors.current
+    val s = LocalAppStrings.current
     val (label, fg, bg) = when {
-        balancePaisa == 0L -> Triple("Settled", fin.profit, fin.profitBg)
-        isCustomer && balancePaisa > 0L -> Triple("Owes Shop", fin.warning, fin.warningBg)
-        isCustomer && balancePaisa < 0L -> Triple("Shop Owes", fin.neutral, fin.neutralBg)
-        !isCustomer && balancePaisa > 0L -> Triple("Payable", fin.loss, fin.lossBg)
-        else -> Triple("Advance", fin.profit, fin.profitBg)
+        balancePaisa == 0L -> Triple(s.settled, fin.profit, fin.profitBg)
+        isCustomer && balancePaisa > 0L -> Triple(s.owesShopShort, fin.warning, fin.warningBg)
+        isCustomer && balancePaisa < 0L -> Triple(s.shopOwesShort, fin.neutral, fin.neutralBg)
+        !isCustomer && balancePaisa > 0L -> Triple(s.payableShort, fin.loss, fin.lossBg)
+        else -> Triple(s.advanceShort, fin.profit, fin.profitBg)
     }
     StatusPill(label = label, textColor = fg, backgroundColor = bg)
 }
@@ -317,11 +376,12 @@ fun BalanceBadge(
 fun ConfirmActionDialog(
     title: String,
     message: String,
-    confirmLabel: String = "Confirm",
+    confirmLabel: String? = null,
     isDestructive: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
@@ -332,11 +392,60 @@ fun ConfirmActionDialog(
                 colors = if (isDestructive) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 else ButtonDefaults.buttonColors()
             ) {
-                Text(confirmLabel)
+                Text(confirmLabel ?: s.confirm)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
+}
+
+/**
+ * Reusable 48.dp touch-target info ('i') button that keeps long descriptions,
+ * instructions, and disclosures cleanly out of the main screen flow.
+ */
+@Composable
+fun InfoIconButton(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    testTag: String? = null
+) {
+    val s = LocalAppStrings.current
+    var showDialog by remember { mutableStateOf(false) }
+
+    IconButton(
+        onClick = { showDialog = true },
+        modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = contentDescription ?: title,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+            text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                Button(onClick = { showDialog = false }) {
+                    Text(s.close)
+                }
+            }
+        )
+    }
 }

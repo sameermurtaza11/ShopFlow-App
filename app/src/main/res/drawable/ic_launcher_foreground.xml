@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/shopflow_icon_fg_1797679880821"
+        android:drawable="@drawable/img_shopconsole_ic_fg"
         android:gravity="center" />
 </layer-list>
