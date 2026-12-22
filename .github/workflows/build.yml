@@ -14,6 +14,10 @@ concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     name: Test & Build APK
@@ -33,8 +37,12 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses > /dev/null || true
+      - name: Accept Android SDK licenses & install SDK 37.0
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          set -o pipefail
+          sdkmanager "platform-tools" "build-tools;37.0.0" "platforms;android-37.0" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -45,7 +53,9 @@ jobs:
       - name: Restore debug keystore
         run: |
           if [ -s debug.keystore.base64 ]; then
-            tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore
+            test -s debug.keystore
+            keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey > /dev/null
           else
             keytool -genkeypair -v \
               -keystore debug.keystore \
@@ -59,7 +69,7 @@ jobs:
           fi
 
       - name: Run unit tests & build Debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace --no-daemon
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
 
       - name: Upload unit test reports
         if: always()
@@ -88,10 +98,12 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "Release signing secrets found — decoding upload keystore and building release artifacts..."
-            export KEYSTORE_PATH="${{ runner.temp }}/my-upload-key.jks"
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$KEYSTORE_PATH"
-            ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace --no-daemon
-            rm -f "$KEYSTORE_PATH"
+            export KEYSTORE_PATH="$RUNNER_TEMP/my-upload-key.jks"
+            trap 'rm -f "$KEYSTORE_PATH"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_PATH"
+            test -s "$KEYSTORE_PATH"
+            keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload > /dev/null
+            ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
             echo "BUILT_RELEASE=true" >> "$GITHUB_ENV"
           else
             echo "Release signing secrets not configured — skipping signed release build."
